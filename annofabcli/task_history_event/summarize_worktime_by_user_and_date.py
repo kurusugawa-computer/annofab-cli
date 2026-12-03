@@ -108,14 +108,12 @@ def get_df_worktime(task_history_event_list: Collection[WorktimeFromTaskHistoryE
         index=pandas.MultiIndex.from_tuples(dict_worktime.keys(), names=("date", "account_id", "phase")),
     )
     df = s.unstack()  # noqa: PD010 : pandas.Seriesにはpivot_tableがないので、警告を無視する
-    df.reset_index(inplace=True)
-    df.rename(
+    df = df.reset_index().rename(
         columns={
             "annotation": "annotation_worktime_hour",
             "inspection": "inspection_worktime_hour",
             "acceptance": "acceptance_worktime_hour",
         },
-        inplace=True,
     )
 
     # 列数を固定させる

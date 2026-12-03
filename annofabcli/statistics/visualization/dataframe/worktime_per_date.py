@@ -159,14 +159,12 @@ class WorktimePerDate:
             index=pandas.MultiIndex.from_tuples(dict_worktime.keys(), names=("date", "account_id", "phase")),
         )
         df = s.unstack()  # noqa: PD010 : pandas.Seriesにはpivot_tableがないので、警告を無視する
-        df.reset_index(inplace=True)
-        df.rename(
+        df = df.reset_index().rename(
             columns={
                 "annotation": "monitored_annotation_worktime_hour",
                 "inspection": "monitored_inspection_worktime_hour",
                 "acceptance": "monitored_acceptance_worktime_hour",
             },
-            inplace=True,
         )
 
         # 列数を固定させる
@@ -238,8 +236,7 @@ class WorktimePerDate:
         df_organization_member = pandas.DataFrame(organization_member_list)
 
         df_member = pandas.concat([df_project_member, df_organization_member])[["account_id", "user_id", "username", "biography"]]
-        df_member.drop_duplicates(subset=["account_id", "user_id", "username", "biography"], inplace=True)
-        return df_member
+        return df_member.drop_duplicates()
 
     @classmethod
     def from_webapi(
@@ -307,7 +304,7 @@ class WorktimePerDate:
                 "monitored_acceptance_worktime_hour",
             ]
         ].sum()
-        df.reset_index(inplace=True)
+        df = df.reset_index()
 
         df_user = df_tmp.drop_duplicates(subset="account_id")[["account_id", "user_id", "username", "biography"]]
 
