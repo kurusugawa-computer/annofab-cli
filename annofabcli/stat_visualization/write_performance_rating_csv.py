@@ -337,8 +337,7 @@ class CollectingPerformanceInfo:
             if user_performance.is_empty():
                 continue
 
-            df_performance = user_performance.df.copy()
-            df_performance.set_index("user_id", inplace=True)
+            df_performance = user_performance.df.set_index("user_id")
 
             df_annotation_productivity = self.join_annotation_productivity(df_annotation_productivity, df_performance, dirname=dirname, project_title=project_title)
 
@@ -428,8 +427,8 @@ def create_deviation_df(
     for col in project_columns:
         df_rank[col] = to_deviation(df[col], threshold_deviation_user_count)
 
-    df_rank["mean_of_deviation"] = df_rank[project_columns].mean(axis=1)
-    df_rank["count_of_project"] = df_rank[project_columns].count(axis=1)
+    df_rank[("mean_of_deviation", "", "")] = df_rank[project_columns].mean(axis=1)
+    df_rank[("count_of_project", "", "")] = df_rank[project_columns].count(axis=1)
     df = df_rank[[*list(user_columns), ("mean_of_deviation", "", ""), ("count_of_project", "", ""), *list(project_columns)]]
     if user_ids is not None:
         return df[df[("user_id", "", "")].isin(user_ids)]
@@ -475,7 +474,7 @@ def create_user_df(target_dir: Path) -> pandas.DataFrame:
 
     df_user = pandas.DataFrame(all_user_list, columns=pandas.MultiIndex.from_tuples([("user_id", ""), ("username", ""), ("biography", "")]))
 
-    df_user.drop_duplicates(inplace=True)
+    df_user = df_user.drop_duplicates()
     # 出力結果のCSV列に合わせて3行の列名に変更する
     df_user.columns = pandas.MultiIndex.from_tuples([("user_id", "", ""), ("username", "", ""), ("biography", "", "")])
     return df_user.sort_values(("user_id", "", "")).set_index(("user_id", "", ""))
