@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+import requests
 
 from annofabcli.task import update_input_data
 
@@ -196,6 +197,21 @@ def test_update_task_input_data_with_missing_task_does_not_call_api() -> None:
 
     assert actual == update_input_data.UpdateResult.NOT_FOUND
     service.api.put_task.assert_not_called()
+
+
+def test_update_task_input_data_logs_api_failure(caplog: pytest.LogCaptureFixture) -> None:
+    error_message = "400 Client Error: 作業を開始したタスクは更新できません。"
+    service = Mock()
+    service.api.put_task.side_effect = requests.HTTPError(error_message)
+    main_obj = update_input_data.UpdateTaskInputDataMain(service, "project1", all_yes=True)
+
+    actual = main_obj.update_task_input_data_wrapper(
+        (1, update_input_data.TaskInputDataUpdateInfo(task_id="task1", input_data_id_list=["input1", "input2"])),
+        existing_task_dict={"task1": {"task_id": "task1", "input_data_id_list": ["input1"], "status": "break"}},
+    )
+
+    assert actual == update_input_data.UpdateResult.FAILED
+    assert any("task_id='task1'" in message and message.endswith(error_message) for message in caplog.messages)
 
 
 def test_validate_rejects_parallelism_without_yes() -> None:

@@ -305,8 +305,11 @@ class UpdateTaskInputDataMain(CommandLineWithConfirm):
         index, update_info = indexed_update_info
         try:
             return self.update_task_input_data(update_info, existing_task_dict=existing_task_dict)
-        except Exception:
-            logger.warning(f"{index}件目 :: task_id='{update_info.task_id}'の入力データ更新に失敗しました。", exc_info=True)
+        except Exception as error:
+            logger.warning(
+                f"{index}件目 :: task_id='{update_info.task_id}'の入力データ更新に失敗しました。 :: {error}",
+                exc_info=True,
+            )
             return UpdateResult.FAILED
 
     def log_progress(self, processed_count: int, total_count: int) -> None:
@@ -489,7 +492,7 @@ def create_parser(subparsers: argparse._SubParsersAction | None = None) -> argpa
 
     subcommand_name = "update_input_data"
     subcommand_help = "タスクに割り当てられた入力データと順序を更新します。"
-    description = "既存タスクに割り当てられた入力データと順序を更新します。タスクは新規作成しません。"
+    description = "既存タスクに割り当てられた入力データと順序を更新します。タスクは新規作成しません。一度でも作業中になったタスクの入力データは更新できません。"
     epilog = "オーナロールを持つユーザで実行してください。"
 
     parser = annofabcli.common.cli.create_parser(subparsers, subcommand_name, subcommand_help, description, epilog=epilog)
