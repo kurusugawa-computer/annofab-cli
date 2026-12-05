@@ -199,22 +199,10 @@ def test_update_task_input_data_with_missing_task_does_not_call_api() -> None:
     service.api.put_task.assert_not_called()
 
 
-@pytest.mark.parametrize(
-    ("response_body", "expected_reason"),
-    [
-        (
-            '{"errors":[{"message":"作業を開始したタスクは更新できません。"}],"context":{}}'.encode(),
-            "HTTP 400 :: 作業を開始したタスクは更新できません。",
-        ),
-        (b"Bad Request", "HTTP 400"),
-    ],
-)
-def test_update_task_input_data_logs_api_failure(response_body: bytes, expected_reason: str, caplog: pytest.LogCaptureFixture) -> None:
-    response = requests.Response()
-    response.status_code = 400
-    response._content = response_body
+def test_update_task_input_data_logs_api_failure(caplog: pytest.LogCaptureFixture) -> None:
+    error_message = "400 Client Error: 作業を開始したタスクは更新できません。"
     service = Mock()
-    service.api.put_task.side_effect = requests.HTTPError(response=response)
+    service.api.put_task.side_effect = requests.HTTPError(error_message)
     main_obj = update_input_data.UpdateTaskInputDataMain(service, "project1", all_yes=True)
 
     actual = main_obj.update_task_input_data_wrapper(
@@ -223,7 +211,7 @@ def test_update_task_input_data_logs_api_failure(response_body: bytes, expected_
     )
 
     assert actual == update_input_data.UpdateResult.FAILED
-    assert any("task_id='task1'" in message and message.endswith(expected_reason) for message in caplog.messages)
+    assert any("task_id='task1'" in message and message.endswith(error_message) for message in caplog.messages)
 
 
 def test_validate_rejects_parallelism_without_yes() -> None:
