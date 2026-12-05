@@ -13,7 +13,10 @@ from pathlib import Path
 
 import annofabapi
 import pandas
+import requests
 from annofabapi.models import ProjectMemberRole, Task
+from annofabapi.pydantic_models.errors import Errors
+from pydantic import ValidationError
 
 import annofabcli.common.cli
 from annofabcli.common.annofab.input_data import BULK_REQUEST_SIZE
@@ -31,6 +34,29 @@ from annofabcli.common.facade import AnnofabApiFacade
 from annofabcli.utils.iterables import batched
 
 logger = logging.getLogger(__name__)
+
+
+def describe_http_error(error: requests.HTTPError) -> str:
+    """HTTPエラーのステータスと、取得できる場合はAPIのエラーメッセージを返す。
+
+    Args:
+        error: API呼び出しで発生したHTTPエラー。
+
+    Returns:
+        ログに表示するエラーの説明。
+    """
+    response = error.response
+    if response is None:
+        return "HTTPエラー"
+
+    status = f"HTTP {response.status_code}"
+    try:
+        errors = Errors.model_validate_json(response.content)
+    except ValidationError:
+        return status
+
+    messages = [item.message for item in errors.errors if item.message]
+    return f"{status} :: {' / '.join(messages)}" if messages else status
 
 
 @dataclass(frozen=True)
@@ -305,6 +331,12 @@ class UpdateTaskInputDataMain(CommandLineWithConfirm):
         index, update_info = indexed_update_info
         try:
             return self.update_task_input_data(update_info, existing_task_dict=existing_task_dict)
+        except requests.HTTPError as error:
+            logger.warning(
+                f"{index}件目 :: task_id='{update_info.task_id}'の入力データ更新に失敗しました。 :: {describe_http_error(error)}",
+                exc_info=True,
+            )
+            return UpdateResult.FAILED
         except Exception:
             logger.warning(f"{index}件目 :: task_id='{update_info.task_id}'の入力データ更新に失敗しました。", exc_info=True)
             return UpdateResult.FAILED
@@ -489,7 +521,7 @@ def create_parser(subparsers: argparse._SubParsersAction | None = None) -> argpa
 
     subcommand_name = "update_input_data"
     subcommand_help = "タスクに割り当てられた入力データと順序を更新します。"
-    description = "既存タスクに割り当てられた入力データと順序を更新します。タスクは新規作成しません。"
+    description = "既存タスクに割り当てられた入力データと順序を更新します。タスクは新規作成しません。一度でも作業中になったタスクの入力データは更新できません。"
     epilog = "オーナロールを持つユーザで実行してください。"
 
     parser = annofabcli.common.cli.create_parser(subparsers, subcommand_name, subcommand_help, description, epilog=epilog)
