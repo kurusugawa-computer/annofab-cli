@@ -18,6 +18,7 @@ from annofabcli.annotation_zip.list_polygon_annotation import create_parser as c
 from annofabcli.annotation_zip.list_polyline_annotation import create_parser as create_parser_list_polyline_annotation
 from annofabcli.annotation_zip.list_range_annotation import create_parser as create_parser_list_range_annotation
 from annofabcli.annotation_zip.list_segmentation_annotation import create_parser as create_parser_list_segmentation_annotation
+from annofabcli.annotation_zip.list_shape_restriction_violation import create_parser as create_parser_list_shape_restriction_violation
 from annofabcli.annotation_zip.list_single_point_annotation import create_parser as create_parser_list_single_point_annotation
 from annofabcli.annotation_zip.merge import create_parser as create_parser_merge
 from annofabcli.annotation_zip.render import create_parser as create_parser_render
@@ -53,6 +54,7 @@ def parse_args(parser: argparse.ArgumentParser) -> None:
     create_parser_list_polyline_annotation(subparsers)
     create_parser_list_range_annotation(subparsers)
     create_parser_list_segmentation_annotation(subparsers)
+    create_parser_list_shape_restriction_violation(subparsers)
     create_parser_list_single_point_annotation(subparsers)
     create_parser_merge(subparsers)
     create_parser_render(subparsers)

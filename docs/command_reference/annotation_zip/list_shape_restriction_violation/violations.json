@@ -1,0 +1,25 @@
+[
+  {
+    "project_id": "prj1",
+    "task_id": "task1",
+    "input_data_id": "input1",
+    "annotation_id": "anno1",
+    "label_name": "road",
+    "annotation_type": "segmentation",
+    "field_id": "minimum_size_2d",
+    "restriction_type": "MinimumSize2d",
+    "actual_value": {
+      "width": 8,
+      "height": 25
+    },
+    "restriction": {
+      "_type": "MinimumSize2d",
+      "min_warn_rule": {
+        "_type": "Or"
+      },
+      "min_width": 10,
+      "min_height": 20
+    },
+    "annotation_editor_url": "https://annofab.com/projects/prj1/tasks/task1/editor?#input1/anno1"
+  }
+]
