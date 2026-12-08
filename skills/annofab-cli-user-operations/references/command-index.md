@@ -97,6 +97,7 @@
 - `annofabcli annotation_zip list_polyline_annotation`: アノテーションZIPからポリラインアノテーションの座標情報と属性情報を出力します。
 - `annofabcli annotation_zip list_range_annotation`: アノテーションZIPから動画プロジェクトの区間アノテーションの情報を出力します。
 - `annofabcli annotation_zip list_segmentation_annotation`: アノテーションZIPから塗りつぶしアノテーションの情報を出力します。
+- `annofabcli annotation_zip list_shape_restriction_violation`: アノテーションZIPを読み込み、形状制約に違反するアノテーションを出力します。
 - `annofabcli annotation_zip list_single_point_annotation`: アノテーションZIPから点アノテーションの座標情報を出力します。
 - `annofabcli annotation_zip merge`: 2つのアノテーションzip（またはzipを展開したディレクトリ）をマージします。
 - `annofabcli annotation_zip render`: アノテーションzip内のアノテーションを画像として出力します。

@@ -69,6 +69,7 @@ Available Commands
    list_polyline_annotation
    list_range_annotation
    list_segmentation_annotation
+   list_shape_restriction_violation
    list_single_point_annotation
    merge
    render

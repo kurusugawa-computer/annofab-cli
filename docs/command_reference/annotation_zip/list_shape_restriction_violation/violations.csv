@@ -1,0 +1,2 @@
+project_id,task_id,input_data_id,annotation_id,label_name,annotation_type,field_id,restriction_type,actual_value,restriction,annotation_editor_url
+prj1,task1,input1,anno1,road,segmentation,minimum_size_2d,MinimumSize2d,"{""width"": 8, ""height"": 25}","{""_type"": ""MinimumSize2d"", ""min_warn_rule"": {""_type"": ""Or""}, ""min_width"": 10, ""min_height"": 20}",https://annofab.com/projects/prj1/tasks/task1/editor?#input1/anno1
