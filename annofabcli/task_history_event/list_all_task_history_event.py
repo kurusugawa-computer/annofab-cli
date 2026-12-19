@@ -132,6 +132,8 @@ class ListTaskHistoryEventWithJson(CommandLine):
                 "phase_stage",
                 "status",
                 "account_id",
+                "user_id",
+                "username",
                 "request.status",
                 "request.account_id",
                 "request.user_id",
@@ -139,12 +141,7 @@ class ListTaskHistoryEventWithJson(CommandLine):
                 "request.last_updated_datetime",
                 "request.force",
             ]
-            if len(task_history_event_list) > 0:
-                df = pandas.json_normalize(task_history_event_list)
-                df = df[columns]
-            else:
-                df = pandas.DataFrame(columns=columns)
-
+            df = pandas.json_normalize(task_history_event_list).reindex(columns=columns)
             self.print_csv(df)
         else:
             self.print_according_to_format(task_history_event_list)

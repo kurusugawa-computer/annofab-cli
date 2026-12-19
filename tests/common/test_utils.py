@@ -58,3 +58,13 @@ def test_csv_fallback_columns_keep_nonempty_data(tmp_path):
     records = [{"task_id": "task1", "metadata.customer": "customer1"}]
     print_according_to_format(records, OutputFormat.CSV, output, csv_columns=["project_id", "task_id"])
     assert pandas.read_csv(output).to_dict(orient="records") == records
+
+
+def test_csv_prior_columns_keep_additional_data(tmp_path):
+    output = tmp_path / "data.csv"
+    records = [{"account_id": "account1", "comment": "example", "user_id": "user1", "username": "Example"}]
+    print_according_to_format(records, OutputFormat.CSV, output, csv_prior_columns=("account_id", "user_id", "username"))
+
+    df = pandas.read_csv(output)
+    assert df.columns.to_list() == ["account_id", "user_id", "username", "comment"]
+    assert df.to_dict(orient="records") == records

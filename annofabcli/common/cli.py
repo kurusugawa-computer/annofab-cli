@@ -605,8 +605,8 @@ class CommandLineWithoutWebapi:
     def print_csv(self, df: pandas.DataFrame) -> None:
         print_csv(df, output=self.output)
 
-    def print_according_to_format(self, target: Any, *, csv_columns: Sequence[str] | None = None) -> None:  # noqa: ANN401
-        print_according_to_format(target, format=OutputFormat(self.str_format), output=self.output, csv_columns=csv_columns)
+    def print_according_to_format(self, target: Any, *, csv_columns: Sequence[str] | None = None, csv_prior_columns: Sequence[str] | None = None) -> None:  # noqa: ANN401
+        print_according_to_format(target, format=OutputFormat(self.str_format), output=self.output, csv_columns=csv_columns, csv_prior_columns=csv_prior_columns)
 
 
 class PrettyHelpFormatter(argparse.RawTextHelpFormatter, argparse.ArgumentDefaultsHelpFormatter):

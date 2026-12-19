@@ -106,6 +106,7 @@ def print_according_to_format(
     output: str | Path | None = None,
     *,
     csv_columns: Sequence[str] | None = None,
+    csv_prior_columns: Sequence[str] | None = None,
 ) -> None:
     """
     コマンドライン引数 ``--format`` の値にしたがって、内容を出力する。
@@ -115,6 +116,7 @@ def print_according_to_format(
         format: 出力フォーマット
         output: 出力先（オプション）
         csv_columns: CSVのデータが0件のときに出力する列名。
+        csv_prior_columns: CSVの先頭に並べる列名。0件の場合は、csv_columnsの指定がなければヘッダーに使用する。
 
     Returns:
         None
@@ -129,8 +131,12 @@ def print_according_to_format(
 
     elif format == OutputFormat.CSV:
         df = pandas.DataFrame(target)
-        if len(df) == 0 and csv_columns is not None:
-            df = df.reindex(columns=csv_columns)
+        if len(df) == 0:
+            columns = csv_columns if csv_columns is not None else csv_prior_columns
+            if columns is not None:
+                df = df.reindex(columns=columns)
+        elif csv_prior_columns is not None:
+            df = df[get_columns_with_priority(df, prior_columns=csv_prior_columns)]
         print_csv(df, output=output)
 
     elif format == OutputFormat.TASK_ID_LIST:
@@ -233,7 +239,7 @@ def read_multiheader_csv(csv_file: str, header_row_count: int = 2, **kwargs: Any
     return df
 
 
-def get_columns_with_priority(df: pandas.DataFrame, prior_columns: list[Any]) -> list[str]:
+def get_columns_with_priority(df: pandas.DataFrame, prior_columns: Sequence[Any]) -> list[str]:
     """
     優先順位の高い列を先頭にした、列名リストを取得します。
 

@@ -26,7 +26,7 @@ CSV_COLUMNS = (
     "username",
     "worktime_hour",
 )
-"""タスク履歴が0件のときに出力するCSVの列。"""
+"""タスク履歴のCSVの先頭に出力する列。"""
 
 TaskHistoryDict = dict[str, list[TaskHistory]]
 """全タスクのタスク履歴一覧の集合体。keyはtask_id"""
@@ -112,7 +112,7 @@ class ListTaskHistory(CommandLine):
         task_history_dict = main_obj.get_task_history_dict_for_output(project_id, task_id_list=task_id_list)
         if arg_format == OutputFormat.CSV:
             all_task_history_list = main_obj.to_all_task_history_list_from_dict(task_history_dict)
-            self.print_according_to_format(all_task_history_list, csv_columns=CSV_COLUMNS)
+            self.print_according_to_format(all_task_history_list, csv_prior_columns=CSV_COLUMNS)
         else:
             self.print_according_to_format(task_history_dict)
 

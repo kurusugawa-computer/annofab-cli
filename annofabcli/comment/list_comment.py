@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import logging
 from collections import Counter
+from pathlib import Path
 from typing import Any
 
 import pandas
@@ -15,7 +16,7 @@ from annofabcli.common.annofab.task import get_task_dict_in_bulk
 from annofabcli.common.cli import ArgumentParser, CommandLine, build_annofabapi_resource_and_login
 from annofabcli.common.enums import OutputFormat
 from annofabcli.common.facade import AnnofabApiFacade
-from annofabcli.common.utils import print_according_to_format, print_csv
+from annofabcli.common.utils import get_columns_with_priority, print_according_to_format, print_csv
 from annofabcli.common.visualize import AddProps
 from annofabcli.utils.iterables import batched
 
@@ -31,26 +32,39 @@ def create_reply_counter(comments: list[dict[str, Any]]) -> Counter[tuple[str, s
     return root_comment_id_counter
 
 
-def create_empty_df_comment() -> pandas.DataFrame:
-    return pandas.DataFrame(
-        columns=[
-            "project_id",
-            "task_id",
-            "input_data_id",
-            "comment_id",
-            "phase",
-            "phase_stage",
-            "comment_type",
-            "account_id",
-            "user_id",
-            "username",
-            "phrases",
-            "comment",
-            "created_datetime",
-            "updated_datetime",
-            "reply_count",
-        ]
-    )
+COMMENT_CSV_COLUMNS = (
+    "project_id",
+    "task_id",
+    "input_data_id",
+    "comment_id",
+    "phase",
+    "phase_stage",
+    "comment_type",
+    "account_id",
+    "user_id",
+    "username",
+    "phrases",
+    "comment",
+    "created_datetime",
+    "updated_datetime",
+    "reply_count",
+)
+"""コメントCSVの先頭に出力する列。"""
+
+
+def print_comment_csv(comments: list[dict[str, Any]], output: str | Path | None) -> None:
+    """コメントの一覧をCSVで出力する。
+
+    Args:
+        comments: 出力するコメントの一覧。
+        output: 出力先。Noneの場合は標準出力。
+
+    Returns:
+        None
+    """
+    df = pandas.json_normalize(comments) if comments else pandas.DataFrame(columns=COMMENT_CSV_COLUMNS)
+    columns = get_columns_with_priority(df, prior_columns=COMMENT_CSV_COLUMNS)
+    print_csv(df[columns], output=output)
 
 
 class ListingComments(CommandLine):
@@ -108,12 +122,7 @@ class ListingComments(CommandLine):
 
         output_format = OutputFormat(args.format)
         if output_format == OutputFormat.CSV:
-            if len(comment_list) > 0:
-                df = pandas.json_normalize(comment_list)
-            else:
-                df = create_empty_df_comment()
-
-            print_csv(df, output=args.output)
+            print_comment_csv(comment_list, output=args.output)
         else:
             print_according_to_format(comment_list, output_format, output=args.output)
 
