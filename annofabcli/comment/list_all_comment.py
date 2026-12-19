@@ -13,16 +13,15 @@ from pathlib import Path
 from typing import Any
 
 import annofabapi
-import pandas
 from annofabapi.models import CommentType
 
 import annofabcli.common.cli
-from annofabcli.comment.list_comment import create_empty_df_comment, create_reply_counter
+from annofabcli.comment.list_comment import create_reply_counter, print_comment_csv
 from annofabcli.common.cli import ArgumentParser, CommandLine, build_annofabapi_resource_and_login
 from annofabcli.common.download import DownloadingFile
 from annofabcli.common.enums import OutputFormat
 from annofabcli.common.facade import AnnofabApiFacade
-from annofabcli.common.utils import print_according_to_format, print_csv
+from annofabcli.common.utils import print_according_to_format
 from annofabcli.common.visualize import AddProps
 
 logger = logging.getLogger(__name__)
@@ -127,12 +126,7 @@ class ListAllComment(CommandLine):
 
         output_format = OutputFormat(args.format)
         if output_format == OutputFormat.CSV:
-            if len(comment_list) > 0:
-                df = pandas.json_normalize(comment_list)
-            else:
-                df = create_empty_df_comment()
-
-            print_csv(df, output=args.output)
+            print_comment_csv(comment_list, output=args.output)
         else:
             print_according_to_format(comment_list, output_format, output=args.output)
 
