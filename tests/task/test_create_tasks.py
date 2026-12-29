@@ -323,15 +323,82 @@ def test_create_task_list_logs_progress_every_100_tasks(caplog: pytest.LogCaptur
     with caplog.at_level(logging.INFO):
         main_obj.create_task_list(task_creation_info_list)
 
-    assert "100 / 205 件のタスク作成が完了しました。" in caplog.text
-    assert "200 / 205 件のタスク作成が完了しました。" in caplog.text
-    assert "205 / 205 件のタスク作成が完了しました。" in caplog.text
-    assert "205 / 205 件のタスクを登録しました。" in caplog.text
+    assert "100 / 205 件のタスクを処理しました。" in caplog.text
+    assert "200 / 205 件のタスクを処理しました。" in caplog.text
+    assert "205 / 205 件のタスクを処理しました。" in caplog.text
+    assert "205 / 205 件のタスクを作成しました。（作成: 205件, スキップ: 0件, 失敗: 0件）" in caplog.text
     assert bulk_call_task_id_list == [
         [f"task_{index:03d}" for index in range(100)],
         [f"task_{index:03d}" for index in range(100, 200)],
         [f"task_{index:03d}" for index in range(200, 205)],
     ]
+
+
+def create_task_creation_info_list(task_id_list: list[str]) -> list[create_tasks.TaskCreationInfo]:
+    return [create_tasks.TaskCreationInfo(task_id=task_id, input_data_id_list=[f"input_{task_id}"], metadata={}) for task_id in task_id_list]
+
+
+@pytest.mark.parametrize("parallelism", [None, 2])
+@pytest.mark.parametrize(
+    ("existing_task_ids", "failed_task_ids", "expected_summary"),
+    [
+        ({"foo"}, set(), "0 / 1 件のタスクを作成しました。（作成: 0件, スキップ: 1件, 失敗: 0件）"),
+        (set(), set(), "1 / 1 件のタスクを作成しました。（作成: 1件, スキップ: 0件, 失敗: 0件）"),
+        (set(), {"foo"}, "0 / 1 件のタスクを作成しました。（作成: 0件, スキップ: 0件, 失敗: 1件）"),
+    ],
+)
+def test_create_task_list_logs_result_of_one_task(
+    parallelism: int | None,
+    existing_task_ids: set[str],
+    failed_task_ids: set[str],
+    expected_summary: str,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    service = Mock()
+    service.api.put_task.side_effect = RuntimeError("task API failure") if failed_task_ids else None
+    monkeypatch.setattr(create_tasks, "get_task_dict_in_bulk", lambda *_args: {task_id: {"task_id": task_id} for task_id in existing_task_ids})
+    main_obj = create_tasks.CreateTaskMain(service, project_id="project1", parallelism=parallelism, all_yes=True)
+
+    with caplog.at_level(logging.INFO):
+        main_obj.create_task_list(create_task_creation_info_list(["foo"]))
+
+    info_messages = [record.getMessage() for record in caplog.records if record.levelno == logging.INFO]
+    assert info_messages == ["1 / 1 件のタスクを処理しました。", expected_summary]
+
+
+@pytest.mark.parametrize("parallelism", [None, 2])
+def test_create_task_list_counts_mixed_results_in_batches(parallelism: int | None, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch) -> None:
+    task_id_list = [f"task_{index:03d}" for index in range(205)]
+    existing_task_ids = {"task_000", "task_099", "task_100", "task_204"}
+    failed_task_ids = {"task_001", "task_200"}
+
+    def put_task_stub(_project_id: str, task_id: str, *, request_body: dict[str, object]) -> None:  # noqa: ARG001
+        if task_id in failed_task_ids:
+            raise RuntimeError("task API failure")
+
+    service = Mock()
+    service.api.put_task.side_effect = put_task_stub
+    monkeypatch.setattr(
+        create_tasks,
+        "get_task_dict_in_bulk",
+        lambda _service, _project_id, task_ids: {task_id: {"task_id": task_id} for task_id in task_ids if task_id in existing_task_ids},
+    )
+    main_obj = create_tasks.CreateTaskMain(service, project_id="project1", parallelism=parallelism, all_yes=True)
+
+    with caplog.at_level(logging.INFO):
+        main_obj.create_task_list(create_task_creation_info_list(task_id_list))
+
+    info_messages = [record.getMessage() for record in caplog.records if record.levelno == logging.INFO]
+    assert info_messages == [
+        "100 / 205 件のタスクを処理しました。",
+        "200 / 205 件のタスクを処理しました。",
+        "205 / 205 件のタスクを処理しました。",
+        "199 / 205 件のタスクを作成しました。（作成: 199件, スキップ: 4件, 失敗: 2件）",
+    ]
+    # スキップ対象以外のタスクに対して、1回ずつだけAPIを呼び出すこと
+    called_task_ids = [call.args[1] for call in service.api.put_task.call_args_list]
+    assert sorted(called_task_ids) == [task_id for task_id in task_id_list if task_id not in existing_task_ids]
 
 
 def test_create_task_list_cancelled_by_confirm() -> None:
