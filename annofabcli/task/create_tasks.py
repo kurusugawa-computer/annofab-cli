@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import argparse
+import enum
 import functools
 import logging
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +37,19 @@ logger = logging.getLogger(__name__)
 
 Metadata = dict[str, object]
 """タスクのメタデータを表現する型"""
+
+
+class CreateResult(Enum):
+    """タスクの作成結果。"""
+
+    CREATED = enum.auto()
+    """作成した。"""
+
+    SKIPPED = enum.auto()
+    """すでにタスクが存在するため、作成をスキップした。"""
+
+    FAILED = enum.auto()
+    """例外が発生した。"""
 
 
 @dataclass(frozen=True)
@@ -261,27 +276,28 @@ class CreateTaskMain(CommandLineWithConfirm):
         logger.debug(f"タスク'{task_creation_info.task_id}'を登録しました。")
         return True
 
-    def create_task_wrapper(self, task_creation_info: TaskCreationInfo, *, existing_task_dict: dict[str, Task]) -> bool:
+    def create_task_wrapper(self, task_creation_info: TaskCreationInfo, *, existing_task_dict: dict[str, Task]) -> CreateResult:
         """例外を捕捉しながらタスクを作成します。
 
         Args:
             task_creation_info: タスク作成時に指定する情報
 
         Returns:
-            タスクを作成できた場合はTrue、作成できなかった場合はFalse
+            タスクの作成結果。例外が発生した場合はFAILED。
         """
 
         try:
-            return self.create_task(task_creation_info, existing_task_dict=existing_task_dict)
+            is_created = self.create_task(task_creation_info, existing_task_dict=existing_task_dict)
         except Exception:
             logger.exception(f"タスク'{task_creation_info.task_id}'の登録に失敗しました。")
-            return False
+            return CreateResult.FAILED
+        return CreateResult.CREATED if is_created else CreateResult.SKIPPED
 
     def log_progress(self, processed_count: int, total_count: int) -> None:
         """一定件数ごとに進捗ログを出力します。"""
 
         if processed_count % self.PROGRESS_LOG_INTERVAL == 0 or processed_count == total_count:
-            logger.info(f"{processed_count} / {total_count} 件のタスク作成が完了しました。")
+            logger.info(f"{processed_count} / {total_count} 件のタスクを処理しました。")
 
     def create_task_list(self, task_creation_info_list: list[TaskCreationInfo]) -> None:
         """タスク作成情報のlistをもとに複数のタスクを作成します。
@@ -294,7 +310,7 @@ class CreateTaskMain(CommandLineWithConfirm):
             logger.info("タスクの作成をキャンセルしました。")
             return
 
-        success_count = 0
+        result_counter: Counter[CreateResult] = Counter()
         total_count = len(task_creation_info_list)
         if self.parallelism is not None:
             with ThreadPoolExecutor(max_workers=self.parallelism) as executor:
@@ -302,23 +318,21 @@ class CreateTaskMain(CommandLineWithConfirm):
                     existing_task_dict = get_task_dict_in_bulk(self.service, self.project_id, [e.task_id for e in task_creation_info_batch])
                     wrapper = functools.partial(self.create_task_wrapper, existing_task_dict=existing_task_dict)
                     for index, result in enumerate(executor.map(wrapper, task_creation_info_batch), start=initial_index * BULK_REQUEST_SIZE + 1):
-                        if result:
-                            success_count += 1
+                        result_counter[result] += 1
                         self.log_progress(index, total_count)
         else:
             for initial_index, task_creation_info_batch in enumerate(batched(task_creation_info_list, BULK_REQUEST_SIZE)):
                 existing_task_dict = get_task_dict_in_bulk(self.service, self.project_id, [e.task_id for e in task_creation_info_batch])
                 for index, task_creation_info in enumerate(task_creation_info_batch, start=initial_index * BULK_REQUEST_SIZE + 1):
-                    try:
-                        result = self.create_task(task_creation_info, existing_task_dict=existing_task_dict)
-                        if result:
-                            success_count += 1
-                    except Exception:
-                        logger.exception(f"タスク'{task_creation_info.task_id}'の登録に失敗しました。")
-                    finally:
-                        self.log_progress(index, total_count)
+                    result = self.create_task_wrapper(task_creation_info, existing_task_dict=existing_task_dict)
+                    result_counter[result] += 1
+                    self.log_progress(index, total_count)
 
-        logger.info(f"{success_count} / {total_count} 件のタスクを登録しました。")
+        logger.info(
+            f"{result_counter[CreateResult.CREATED]} / {total_count} 件のタスクを作成しました。"
+            f"（作成: {result_counter[CreateResult.CREATED]}件, スキップ: {result_counter[CreateResult.SKIPPED]}件, "
+            f"失敗: {result_counter[CreateResult.FAILED]}件）"
+        )
 
 
 class CreateTask(CommandLine):
