@@ -54,7 +54,8 @@ https://annofab-cli.readthedocs.io/ja/latest/command_reference/annotation_specs/
 ## 属性の制約の追加
 * `annotation_specs add_attribute_restriction`コマンドに属性制約を表したJSONを指定して、アノテーション仕様に制約を追加します。
 * 属性制約を表したJSONは、`annofabapi.util.attribute_restrictions`で生成してください。このライブラリを使うことで、使用できない制約（トラッキングID属性でのMatches（正規表現に一致する）など）のJSONを間違えて出力してしまうことを防げます。
-
+* できるだけ属性の制約を追加してください。ユーザーからの指示がなくても、追加できる属性の制約があれば、その旨をユーザーに伝えて制約の追加を提案してください。
+  
 ```
 >>> import annofabapi
 >>> import json
@@ -94,7 +95,7 @@ https://annofab-cli.readthedocs.io/ja/latest/command_reference/annotation_specs/
 ### 正規表現による制約（`matches`と`not_matches`）
 * 指定された正規表現は部分一致でなく完全一致で評価されます。したがって、`^`と`$`は不要です。
 * `\d`、`\w`、`\s`などの定義済み文字クラスも利用できます。できるだけ定義済み文字クラスを使用して、正規表現をシンプルにしてください。
-
+* 属性の種類が「自由記述（1行）」で数値を入力する場合、整数部や小数部の桁数などを正規表現による制約した方がよいかを検討してください。
 
 
 ## オプションの変更
